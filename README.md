@@ -45,4 +45,4 @@ A reliable and lightweight Discord bot built in Python to automatically welcome 
 Looking for a custom Discord bot tailored for your server, community, or business?  
 Feel free to reach out for custom development inquiries.
 
-- **Discord:** `your_discord_username`
+- **Discord:** `uras0402_95891`
