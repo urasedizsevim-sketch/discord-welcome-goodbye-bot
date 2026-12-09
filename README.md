@@ -14,7 +14,7 @@ A reliable and lightweight Discord bot built in Python to automatically welcome 
 - **Customizable Templates & Placeholders:** Supports dynamic variables (`{mention}`, `{name}`, `{server}`, `{count}`) for personalized greeting and farewell messages.
 - **Smart Channel Detection:** Automatically locates channels named `welcome`, `general`, `greetings`, or `main` (or falls back to the system channel) if no specific Channel ID is provided.
 - **Modern Slash Commands:** Includes `/welcome-test` (restricted to `Manage Server` permissions) to preview the embed card instantly.
-- **Easy Environment Setup:** Fully configurable via a simple `.env` file with zero external database dependencies.
+- **Lightweight & Fast:** Built with zero heavy external database dependencies for smooth performance.
 
 ---
 
@@ -22,21 +22,27 @@ A reliable and lightweight Discord bot built in Python to automatically welcome 
 
 - **Language:** Python 3
 - **Library:** `discord.py` (v2.0+)
-- **Configuration:** `python-dotenv` (`.env`)
 - **Intents:** `Server Members Intent`
 
 ---
 
-## Setup & Installation
+## Command Usage
 
-1. **Create Bot Application:** Go to the [Discord Developer Portal](https://discord.com/developers/applications), create a new application, and copy the token from the **Bot** tab.
-2. **Enable Gateway Intents:** Under **Bot > Privileged Gateway Intents**, enable **SERVER MEMBERS INTENT** *(Required)*.
-3. **Invite the Bot:** Use **OAuth2 > URL Generator** with `bot` and `applications.commands` scopes. Required permissions:
-   - `View Channels`
-   - `Send Messages`
-   - `Embed Links`
-4. **Configure Environment:** Copy `.env.example` to `.env` in the root folder and fill in your credentials.
-5. **Install & Run:**
-   ```bat
-   py -m pip install -r requirements.txt
-   start.bat
+| Command | Permission | Description | Example |
+| :--- | :--- | :--- | :--- |
+| `/welcome-test` | `Manage Server` | Sends a sample welcome embed card to test your setup. | `/welcome-test` |
+
+---
+
+## Preview
+
+![Bot Preview](./demo.gif)
+
+---
+
+## Custom Bot Commissions
+
+Looking for a custom Discord bot tailored for your server, community, or business?  
+Feel free to reach out for custom development inquiries.
+
+- **Discord:** `your_discord_username`
