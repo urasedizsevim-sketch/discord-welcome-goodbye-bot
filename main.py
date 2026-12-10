@@ -1,12 +1,29 @@
 import logging
-import os
+from pathlib import Path
 
 import discord
 from discord import app_commands
 from discord.ext import commands
-from dotenv import load_dotenv
 
-load_dotenv()
+# =====================================================================
+#  SETUP - EDIT ONLY THE VALUES BELOW
+#  1. Paste your bot token into DISCORD_TOKEN
+#  2. Paste your Discord server (guild) ID into GUILD_ID
+#  Then run:  py bot.py
+# =====================================================================
+DISCORD_TOKEN = "PASTE_YOUR_BOT_TOKEN_HERE"
+GUILD_ID = 0  # Your server ID. Use 0 to sync slash commands globally.
+
+WELCOME_CHANNEL_ID = 0  # Channel for welcome messages. 0 = auto-detect.
+GOODBYE_CHANNEL_ID = 0  # Channel for goodbye messages. 0 = disabled.
+
+WELCOME_MESSAGE = "Welcome {mention}! We are now {count} members strong."
+GOODBYE_MESSAGE = "{name} has left the server. See you later!"
+
+WELCOME_COLOR = 0x5865F2
+GOODBYE_COLOR = 0xED4245
+# =====================================================================
+
 
 logging.basicConfig(
     level=logging.INFO,
@@ -14,42 +31,7 @@ logging.basicConfig(
 )
 log = logging.getLogger("welcome-bot")
 
-TOKEN = os.getenv("DISCORD_TOKEN", "").strip()
-WELCOME_CHANNEL_ID = os.getenv("WELCOME_CHANNEL_ID", "").strip()
-GOODBYE_CHANNEL_ID = os.getenv("GOODBYE_CHANNEL_ID", "").strip()
-GUILD_ID = os.getenv("GUILD_ID", "").strip()
-WELCOME_MESSAGE = os.getenv(
-    "WELCOME_MESSAGE",
-    "Welcome {mention}! We are now {count} members strong.",
-)
-GOODBYE_MESSAGE = os.getenv(
-    "GOODBYE_MESSAGE",
-    "{name} has left the server. See you later!",
-)
-WELCOME_COLOR = os.getenv("WELCOME_COLOR", "5865F2").strip()
-GOODBYE_COLOR = os.getenv("GOODBYE_COLOR", "ED4245").strip()
-
 WELCOME_FALLBACK_NAMES = ("welcome", "general", "greetings", "main")
-
-
-def parse_color(value: str, default: int) -> int:
-    try:
-        return int(value.replace("#", "").replace("0x", ""), 16)
-    except ValueError:
-        return default
-
-
-def parse_id(value: str):
-    if not value.isdigit():
-        return None
-    return int(value)
-
-
-WELCOME_CHANNEL = parse_id(WELCOME_CHANNEL_ID)
-GOODBYE_CHANNEL = parse_id(GOODBYE_CHANNEL_ID)
-GUILD = parse_id(GUILD_ID)
-WELCOME_EMBED_COLOR = parse_color(WELCOME_COLOR, 0x5865F2)
-GOODBYE_EMBED_COLOR = parse_color(GOODBYE_COLOR, 0xED4245)
 
 
 def render(template: str, **values: str) -> str:
@@ -60,8 +42,8 @@ def render(template: str, **values: str) -> str:
 
 
 def find_welcome_channel(guild: discord.Guild):
-    if WELCOME_CHANNEL:
-        channel = guild.get_channel(WELCOME_CHANNEL)
+    if WELCOME_CHANNEL_ID:
+        channel = guild.get_channel(WELCOME_CHANNEL_ID)
         if isinstance(channel, discord.TextChannel):
             return channel
 
@@ -74,8 +56,8 @@ def find_welcome_channel(guild: discord.Guild):
 
 
 def find_goodbye_channel(guild: discord.Guild):
-    if GOODBYE_CHANNEL:
-        channel = guild.get_channel(GOODBYE_CHANNEL)
+    if GOODBYE_CHANNEL_ID:
+        channel = guild.get_channel(GOODBYE_CHANNEL_ID)
         if isinstance(channel, discord.TextChannel):
             return channel
     return None
@@ -93,7 +75,7 @@ def build_welcome_embed(member: discord.Member) -> discord.Embed:
     embed = discord.Embed(
         title=f"Welcome to {guild.name}!",
         description=text,
-        color=WELCOME_EMBED_COLOR,
+        color=WELCOME_COLOR,
     )
     embed.set_thumbnail(url=member.display_avatar.url)
     embed.add_field(name="Member", value=member.display_name, inline=True)
@@ -113,7 +95,7 @@ def build_goodbye_embed(member: discord.Member) -> discord.Embed:
         server=guild.name,
         count=str(guild.member_count),
     )
-    embed = discord.Embed(description=text, color=GOODBYE_EMBED_COLOR)
+    embed = discord.Embed(description=text, color=GOODBYE_COLOR)
     embed.set_thumbnail(url=member.display_avatar.url)
     embed.set_footer(text=f"ID: {member.id}")
     embed.timestamp = discord.utils.utcnow()
@@ -128,11 +110,11 @@ class WelcomeBot(commands.Bot):
         super().__init__(command_prefix="!", intents=intents)
 
     async def setup_hook(self):
-        if GUILD:
-            guild = discord.Object(id=GUILD)
+        if GUILD_ID:
+            guild = discord.Object(id=GUILD_ID)
             self.tree.copy_global_to(guild=guild)
             await self.tree.sync(guild=guild)
-            log.info("Slash commands synced to guild %s.", GUILD)
+            log.info("Slash commands synced to guild %s.", GUILD_ID)
         else:
             await self.tree.sync()
             log.info("Slash commands synced globally.")
@@ -180,7 +162,7 @@ async def welcome_test(interaction: discord.Interaction):
     channel = find_welcome_channel(interaction.guild)
     if channel is None:
         await interaction.response.send_message(
-            "Welcome channel not found. Check WELCOME_CHANNEL_ID in your .env file.",
+            "Welcome channel not found. Set WELCOME_CHANNEL_ID at the top of bot.py.",
             ephemeral=True,
         )
         return
@@ -201,12 +183,24 @@ async def welcome_test(interaction: discord.Interaction):
 
 
 def main():
-    if not TOKEN:
+    token = DISCORD_TOKEN.strip()
+    if not token or token.count(".") != 2 or len(token) < 50:
         raise SystemExit(
-            "DISCORD_TOKEN is not set. Copy .env.example to .env and add your token."
+            "No valid bot token is set in this file:\n"
+            f"  {Path(__file__).resolve()}\n"
+            "Open that exact file and put your bot token in DISCORD_TOKEN at the top."
         )
 
-    bot.run(TOKEN, log_handler=None)
+    try:
+        bot.run(token, log_handler=None)
+    except discord.PrivilegedIntentsRequired:
+        raise SystemExit(
+            "SERVER MEMBERS INTENT is not enabled for this bot.\n"
+            "Fix it here:\n"
+            "  https://discord.com/developers/applications -> your app -> Bot\n"
+            "  -> Privileged Gateway Intents -> turn ON 'SERVER MEMBERS INTENT' -> Save\n"
+            "Then run: py bot.py"
+        )
 
 
 if __name__ == "__main__":
